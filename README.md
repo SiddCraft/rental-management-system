@@ -44,6 +44,10 @@ python manage.py runserver
 
 ## Running the Project
 Open your browser and navigate to `http://127.0.0.1:8000/`. Log in with the admin account you created to access the admin dashboard, or use a tenant account to view tenant‑specific pages.
+## Project Links
+
+- **Live Demo:** https://rental-management-system-phqo.onrender.com
+- **GitHub Repository:** https://github.com/SiddCraft/rental-management-system
 
 ## Notes
 - Payment tracking is stored in the database for demonstration; no external payment gateway is integrated.
