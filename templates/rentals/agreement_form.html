@@ -1,0 +1,103 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+
+{% block title %}{{ title }} — Rental Management System{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_breadcrumb %}Agreements / Form{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card-custom">
+            <div class="card-header-custom">
+                <h5 class="fw-bold mb-0 text-dark">{{ title }}</h5>
+                <a href="{% url 'rentals:list' %}" class="btn btn-sm btn-outline-custom">Cancel</a>
+            </div>
+            <div class="card-body-custom">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 small mb-3">
+                        {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Parties & Property Selection -->
+                    <h6 class="fw-bold text-primary mb-3"><i class="bi bi-people me-1"></i> Agreement Parties & Target Property</h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Tenant <span class="text-danger">*</span></label>
+                            {{ form.tenant }}
+                            {% if form.tenant.errors %}<div class="text-danger small mt-1">{{ form.tenant.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Property Unit <span class="text-danger">*</span></label>
+                            {{ form.property }}
+                            {% if form.property.errors %}<div class="text-danger small mt-1">{{ form.property.errors.0 }}</div>{% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">Associated Rental Application (Optional)</label>
+                        {{ form.application }}
+                        <div class="form-text small">Select the approved application that originated this lease agreement, if applicable.</div>
+                    </div>
+
+                    <!-- Lease Duration & Financials -->
+                    <h6 class="fw-bold text-primary mb-3"><i class="bi bi-calendar-range me-1"></i> Term & Financial Terms</h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Lease Start Date <span class="text-danger">*</span></label>
+                            {{ form.start_date }}
+                            {% if form.start_date.errors %}<div class="text-danger small mt-1">{{ form.start_date.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Lease End Date <span class="text-danger">*</span></label>
+                            {{ form.end_date }}
+                            {% if form.end_date.errors %}<div class="text-danger small mt-1">{{ form.end_date.errors.0 }}</div>{% endif %}
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Monthly Rent Amount (?) <span class="text-danger">*</span></label>
+                            {{ form.monthly_rent }}
+                            {% if form.monthly_rent.errors %}<div class="text-danger small mt-1">{{ form.monthly_rent.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Security Deposit (?) <span class="text-danger">*</span></label>
+                            {{ form.security_deposit }}
+                            {% if form.security_deposit.errors %}<div class="text-danger small mt-1">{{ form.security_deposit.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Agreement Status <span class="text-danger">*</span></label>
+                            {{ form.status }}
+                            {% if form.status.errors %}<div class="text-danger small mt-1">{{ form.status.errors.0 }}</div>{% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Legal & Covenants -->
+                    <h6 class="fw-bold text-primary mb-3"><i class="bi bi-file-text me-1"></i> Terms & Special Notes</h6>
+                    <div class="mb-3">
+                        <label class="form-label">Terms, Conditions & Guidelines</label>
+                        {{ form.terms_and_conditions }}
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">Internal Administration Notes</label>
+                        {{ form.notes }}
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                        <a href="{% url 'rentals:list' %}" class="btn btn-outline-custom">Cancel</a>
+                        <button type="submit" class="btn btn-primary-custom px-4">
+                            <i class="bi bi-check2-circle me-1"></i> Generate Lease Agreement
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

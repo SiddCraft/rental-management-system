@@ -1,0 +1,212 @@
+{% extends 'base_admin.html' %}
+{% load static humanize %}
+
+{% block title %}Tenant Dossier: {{ tenant.get_full_name }} — Rental Management System{% endblock %}
+{% block page_title %}Tenant Details{% endblock %}
+{% block page_breadcrumb %}Tenants / {{ tenant.get_full_name|default:tenant.username }}{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+    <!-- Left Column: Tenant Identity Card -->
+    <div class="col-lg-4">
+        <div class="card-custom mb-4">
+            <div class="card-body p-4 text-center">
+                <img src="{{ tenant.avatar_url }}" alt="{{ tenant.username }}" class="rounded-circle shadow-sm mb-3" width="90" height="90" style="object-fit:cover; border: 3px solid #e2e8f0;">
+                <h4 class="fw-bold mb-1 text-dark">{{ tenant.get_full_name|default:tenant.username }}</h4>
+                <div class="text-muted small mb-2">{{ tenant.email }}</div>
+                <div class="mb-3">
+                    {% if tenant.is_active_tenant %}
+                    <span class="badge-status badge-active">Account Active</span>
+                    {% else %}
+                    <span class="badge-status badge-terminated">Account Deactivated</span>
+                    {% endif %}
+                </div>
+
+                <hr class="my-3 text-muted opacity-25">
+
+                <div class="text-start small">
+                    <div class="d-flex justify-content-between py-1 border-bottom">
+                        <span class="text-muted">Phone:</span>
+                        <span class="fw-semibold">{{ tenant.phone|default:'Not provided' }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-1 border-bottom">
+                        <span class="text-muted">Registered:</span>
+                        <span class="fw-semibold">{{ tenant.date_joined|date:"M d, Y" }}</span>
+                    </div>
+                    <div class="py-2">
+                        <span class="text-muted d-block mb-1">Address / Notes:</span>
+                        <div class="p-2 bg-light rounded text-secondary">{{ tenant.address|default:'No street address on file.' }}</div>
+                    </div>
+                </div>
+
+                <form method="post" action="{% url 'accounts:tenant_toggle_status' tenant.pk %}" class="mt-3">
+                    {% csrf_token %}
+                    {% if tenant.is_active_tenant %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger w-100" data-confirm="Are you sure you want to deactivate this tenant account?">
+                        <i class="bi bi-person-x me-1"></i> Deactivate Account
+                    </button>
+                    {% else %}
+                    <button type="submit" class="btn btn-sm btn-outline-success w-100">
+                        <i class="bi bi-person-check me-1"></i> Activate Account
+                    </button>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+
+        <!-- Quick Edit Form Card -->
+        <div class="card-custom">
+            <div class="card-header-custom">
+                <h6 class="fw-bold mb-0">Update Tenant Details</h6>
+            </div>
+            <div class="card-body-custom">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="edit_tenant" value="1">
+
+                    <div class="mb-2">
+                        <label class="form-label small">First Name</label>
+                        {{ form.first_name }}
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">Last Name</label>
+                        {{ form.last_name }}
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">Email Address</label>
+                        {{ form.email }}
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">Phone</label>
+                        {{ form.phone }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Address</label>
+                        {{ form.address }}
+                    </div>
+
+                    <button type="submit" class="btn btn-sm btn-primary-custom w-100">
+                        Save Tenant Profile
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Current Lease, Applications, and Payments -->
+    <div class="col-lg-8">
+        <!-- Active Lease Card -->
+        <div class="card-custom mb-4">
+            <div class="card-header-custom">
+                <h6 class="fw-bold mb-0 text-dark">Active Rental Lease</h6>
+                {% if active_lease %}
+                <a href="{% url 'rentals:detail' active_lease.pk %}" class="small text-primary text-decoration-none">View Agreement</a>
+                {% endif %}
+            </div>
+            <div class="card-body-custom">
+                {% if active_lease %}
+                <div class="row g-3 align-items-center">
+                    <div class="col-sm-3">
+                        <img src="{{ active_lease.property.image_url }}" alt="{{ active_lease.property.title }}" class="img-fluid rounded-3 shadow-sm w-100" style="height: 100px; object-fit:cover;">
+                    </div>
+                    <div class="col-sm-9">
+                        <h6 class="fw-bold text-dark mb-1">{{ active_lease.property.title }}</h6>
+                        <div class="small text-muted mb-2">{{ active_lease.property.address }}, {{ active_lease.property.city }}</div>
+                        <div class="row g-2 small pt-2 border-top">
+                            <div class="col-4"><strong>Rent:</strong> ?{{ active_lease.monthly_rent }}/mo</div>
+                            <div class="col-4"><strong>Start:</strong> {{ active_lease.start_date|date:"M d, Y" }}</div>
+                            <div class="col-4"><strong>End:</strong> {{ active_lease.end_date|date:"M d, Y" }}</div>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="text-center py-3 text-muted small">
+                    <i class="bi bi-house-x fs-3 d-block mb-1 text-secondary opacity-50"></i>
+                    This tenant currently has no active rental agreement.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Applications History -->
+        <div class="card-custom mb-4">
+            <div class="card-header-custom">
+                <h6 class="fw-bold mb-0 text-dark">Rental Applications ({{ applications.count }})</h6>
+            </div>
+            <div class="card-body p-0">
+                {% if applications %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="ps-3">App ID</th>
+                                <th>Property</th>
+                                <th>Requested Date</th>
+                                <th>Status</th>
+                                <th class="text-end pe-3">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for app in applications %}
+                            <tr>
+                                <td class="ps-3 fw-bold text-primary">#{{ app.id }}</td>
+                                <td>{{ app.property.title }}</td>
+                                <td>{{ app.requested_move_in_date|date:"M d, Y" }}</td>
+                                <td><span class="badge-status badge-{{ app.status|lower }}">{{ app.get_status_display }}</span></td>
+                                <td class="text-end pe-3">
+                                    <a href="{% url 'applications:detail' app.pk %}" class="btn btn-sm btn-outline-custom py-0 px-2">Review</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-3 text-muted small">No applications filed by this tenant.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Payment Records -->
+        <div class="card-custom">
+            <div class="card-header-custom">
+                <h6 class="fw-bold mb-0 text-dark">Rent Payment History ({{ payments.count }})</h6>
+            </div>
+            <div class="card-body p-0">
+                {% if payments %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="ps-3">Invoice</th>
+                                <th>Month</th>
+                                <th>Amount</th>
+                                <th>Due Date</th>
+                                <th>Status</th>
+                                <th class="text-end pe-3">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pay in payments %}
+                            <tr>
+                                <td class="ps-3 fw-semibold">{{ pay.payment_code }}</td>
+                                <td>{{ pay.billing_month }}</td>
+                                <td class="fw-bold text-dark">?{{ pay.amount|floatformat:2|intcomma }}</td>
+                                <td>{{ pay.due_date|date:"M d, Y" }}</td>
+                                <td><span class="badge-status badge-{{ pay.status|lower }}">{{ pay.get_status_display }}</span></td>
+                                <td class="text-end pe-3">
+                                    <a href="{% url 'payments:detail' pay.pk %}" class="btn btn-sm btn-outline-custom py-0 px-2">View</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-3 text-muted small">No payment records found for this tenant.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

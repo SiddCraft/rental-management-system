@@ -1,0 +1,72 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+
+# Build artifacts
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+# Backup SQLite files
+db_backup*.sqlite3
+db_backup*.sqlite3-journal
+
+# Environment variables
+.env
+
+# Media uploads (keep directory structure if needed)
+media/temp/
+
+# IDE & OS files
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Inspection / debug scripts and scratch
+inspect_*.py
+db_inspect.py
+db_query.py
+fix_current_data.py
+scratch/
+
+# Additional ignore for inspection / diagnostic scripts and dev batch files
+inspect_current_db.py
+inspect_db.py
+inspect_db2.py
+inspect_live.py
+inspect_properties.py
+inspect_properties_ps.py
+inspect_settings.py
+list_properties.py
+run_inspect.bat
+run_inspect2.bat
+run_inspect_short.bat
+run_list.bat
+run_query.bat
+scripts/find_question.py
+scripts/fix_currency.py

@@ -1,0 +1,76 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+
+{% block title %}{{ title }} — Rental Management System{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_breadcrumb %}Payments / Invoice Form{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card-custom">
+            <div class="card-header-custom">
+                <h5 class="fw-bold mb-0 text-dark">{{ title }}</h5>
+                <a href="{% url 'payments:list' %}" class="btn btn-sm btn-outline-custom">Cancel</a>
+            </div>
+            <div class="card-body-custom">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 small mb-3">
+                        {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label class="form-label">Rental Agreement <span class="text-danger">*</span></label>
+                        {{ form.agreement }}
+                        <div class="form-text small">Select the active tenant agreement to invoice.</div>
+                        {% if form.agreement.errors %}<div class="text-danger small mt-1">{{ form.agreement.errors.0 }}</div>{% endif %}
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Billing Month / Period <span class="text-danger">*</span></label>
+                            {{ form.billing_month }}
+                            <div class="form-text small">e.g. "November 2026" or "2026-11".</div>
+                            {% if form.billing_month.errors %}<div class="text-danger small mt-1">{{ form.billing_month.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Rent Amount Due (?) <span class="text-danger">*</span></label>
+                            {{ form.amount }}
+                            {% if form.amount.errors %}<div class="text-danger small mt-1">{{ form.amount.errors.0 }}</div>{% endif %}
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Payment Due Date <span class="text-danger">*</span></label>
+                            {{ form.due_date }}
+                            {% if form.due_date.errors %}<div class="text-danger small mt-1">{{ form.due_date.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Initial Invoice Status <span class="text-danger">*</span></label>
+                            {{ form.status }}
+                            {% if form.status.errors %}<div class="text-danger small mt-1">{{ form.status.errors.0 }}</div>{% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">Invoice Notes</label>
+                        {{ form.notes }}
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                        <a href="{% url 'payments:list' %}" class="btn btn-outline-custom">Cancel</a>
+                        <button type="submit" class="btn btn-primary-custom px-4">
+                            <i class="bi bi-file-earmark-plus me-1"></i> Issue Rent Invoice
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

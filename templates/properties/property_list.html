@@ -1,0 +1,150 @@
+{% extends 'base_admin.html' %}
+{% load static humanize %}
+
+{% block title %}Manage Properties — Rental Management System{% endblock %}
+{% block page_title %}Properties Directory{% endblock %}
+{% block page_breadcrumb %}Properties / Management{% endblock %}
+
+{% block content %}
+<!-- Top Header & Actions -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold mb-0 text-dark">Property Inventory</h4>
+        <p class="text-muted small mb-0">Manage all units, update availability, and review pricing.</p>
+    </div>
+    <a href="{% url 'properties:create' %}" class="btn btn-primary-custom d-flex align-items-center gap-2">
+        <i class="bi bi-plus-lg"></i> Add New Property
+    </a>
+</div>
+
+<!-- Filters and Search Toolbar -->
+<div class="card-custom mb-4">
+    <div class="card-body p-3">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-4 col-sm-6">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                    <input type="text" name="q" value="{{ query }}" class="form-control border-start-0" placeholder="Search by title, address, city...">
+                </div>
+            </div>
+
+            <div class="col-md-3 col-sm-6">
+                <select name="type" class="form-select form-select-sm">
+                    <option value="">All Property Types</option>
+                    {% for key, val in property_types %}
+                    <option value="{{ key }}" {% if type_filter == key %}selected{% endif %}>{{ val }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2 col-sm-6">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    {% for key, val in property_statuses %}
+                    <option value="{{ key }}" {% if status_filter == key %}selected{% endif %}>{{ val }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2 col-sm-6">
+                <select name="sort" class="form-select form-select-sm">
+                    <option value="-created_at" {% if sort_by == '-created_at' %}selected{% endif %}>Newest First</option>
+                    <option value="created_at" {% if sort_by == 'created_at' %}selected{% endif %}>Oldest First</option>
+                    <option value="monthly_rent" {% if sort_by == 'monthly_rent' %}selected{% endif %}>Price: Low to High</option>
+                    <option value="-monthly_rent" {% if sort_by == '-monthly_rent' %}selected{% endif %}>Price: High to Low</option>
+                </select>
+            </div>
+
+            <div class="col-md-1 d-flex gap-1">
+                <button type="submit" class="btn btn-sm btn-primary-custom w-100" title="Apply Filters">Filter</button>
+                {% if query or status_filter or type_filter %}
+                <a href="{% url 'properties:list' %}" class="btn btn-sm btn-outline-custom" title="Clear Filters"><i class="bi bi-x"></i></a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Property Data Table -->
+<div class="table-custom-wrapper">
+    {% if properties %}
+    <div class="table-responsive">
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>Property</th>
+                    <th>Type</th>
+                    <th>Location</th>
+                    <th>Rent / Deposit</th>
+                    <th>Specs</th>
+                    <th>Status</th>
+                    <th>Listed Date</th>
+                    <th class="text-end pe-3">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for prop in properties %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center gap-3">
+                            <img src="{{ prop.image_url }}" alt="{{ prop.title }}" class="property-table-thumb">
+                            <div>
+                                <a href="{% url 'properties:detail' prop.pk %}" class="fw-semibold text-dark text-decoration-none">
+                                    {{ prop.title }}
+                                </a>
+                                <div class="text-muted small">{{ prop.address }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="badge bg-light text-secondary border">{{ prop.get_property_type_display }}</span></td>
+                    <td>{{ prop.city }}, {{ prop.state }}</td>
+                    <td>
+                        <div class="fw-bold text-dark">₹{{ prop.monthly_rent|floatformat:0|intcomma }}/mo</div>
+                        <div class="text-muted extra-small" style="font-size:0.75rem;">Dep: ₹{{ prop.security_deposit|floatformat:0|intcomma }}</div>
+                    </td>
+                    <td class="small text-muted">
+                        <i class="bi bi-door-open me-1"></i>{{ prop.bedrooms }} bd &bull; 
+                        <i class="bi bi-water me-1"></i>{{ prop.bathrooms }} ba &bull; 
+                        {{ prop.area_sqft }} sqft
+                    </td>
+                    <td>
+                        <span class="badge-status badge-{{ prop.status|lower }}">{{ prop.get_status_display }}</span>
+                    </td>
+                    <td class="small text-muted">{{ prop.created_at|date:"M d, Y" }}</td>
+                    <td class="text-end pe-3">
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-outline-custom py-1 px-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-three-dots-vertical"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 small">
+                                <li><a class="dropdown-item" href="{% url 'properties:detail' prop.pk %}"><i class="bi bi-eye me-2"></i>View Details</a></li>
+                                <li><a class="dropdown-item" href="{% url 'properties:update' prop.pk %}"><i class="bi bi-pencil me-2"></i>Edit Property</a></li>
+                                {% if prop.is_available %}
+                                <li><a class="dropdown-item text-primary" href="{% url 'rentals:create' %}?property_id={{ prop.pk }}"><i class="bi bi-file-earmark-plus me-2"></i>Create Lease</a></li>
+                                {% endif %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item text-danger" href="{% url 'properties:delete' prop.pk %}"><i class="bi bi-trash me-2"></i>Delete</a></li>
+                            </ul>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="p-3 border-top bg-light d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 small text-muted">
+        <div>Showing {{ properties|length }} of {{ total_count }} properties</div>
+        {% include 'components/pagination.html' %}
+    </div>
+
+    {% else %}
+    <div class="empty-state">
+        <img src="{% static 'images/empty-state.png' %}" alt="No properties" class="empty-state-img">
+        <h5 class="empty-state-title">No properties found</h5>
+        <p class="empty-state-desc">Try clearing or adjusting your search filters, or add a new property to your portfolio.</p>
+        <a href="{% url 'properties:create' %}" class="btn btn-sm btn-primary-custom">Add First Property</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

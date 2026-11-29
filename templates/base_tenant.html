@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block layout %}
+<div class="d-flex flex-column min-vh-100 bg-body">
+    <!-- Tenant Navigation Bar -->
+    <nav class="navbar navbar-expand-lg tenant-navbar sticky-top shadow-sm">
+        <div class="container-xl">
+            <a class="navbar-brand" href="{% if request.user.is_authenticated %}{% url 'dashboard:tenant_dashboard' %}{% else %}{% url 'properties:browse' %}{% endif %}">
+                <img src="{% static 'images/logo.png' %}" alt="Logo" height="34" class="me-1">
+                <span>RentMaster<span class="text-primary">.</span></span>
+            </a>
+
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#tenantNav" aria-controls="tenantNav" aria-expanded="false" aria-label="Toggle navigation">
+                <i class="bi bi-list fs-3"></i>
+            </button>
+
+            <div class="collapse navbar-collapse" id="tenantNav">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 gap-1">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.app_name == 'properties' and request.resolver_match.url_name == 'browse' %}active{% endif %}" href="{% url 'properties:browse' %}">
+                            <i class="bi bi-search me-1"></i> Browse Properties
+                        </a>
+                    </li>
+                    {% if request.user.is_authenticated and request.user.is_tenant_user %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.app_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard:tenant_dashboard' %}">
+                            <i class="bi bi-speedometer2 me-1"></i> My Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.app_name == 'applications' %}active{% endif %}" href="{% url 'applications:my_applications' %}">
+                            <i class="bi bi-file-earmark-check me-1"></i> My Applications
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.app_name == 'rentals' %}active{% endif %}" href="{% url 'rentals:my_rental' %}">
+                            <i class="bi bi-house-door me-1"></i> My Rental
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.app_name == 'payments' %}active{% endif %}" href="{% url 'payments:my_payments' %}">
+                            <i class="bi bi-credit-card me-1"></i> Payments
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+
+                <div class="d-flex align-items-center gap-2">
+                    {% if request.user.is_authenticated %}
+                        {% if request.user.is_admin_user %}
+                        <a href="{% url 'dashboard:admin_dashboard' %}" class="btn btn-sm btn-primary-custom">
+                            <i class="bi bi-shield-lock me-1"></i> Admin Portal
+                        </a>
+                        {% endif %}
+
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-outline-custom d-flex align-items-center gap-2 dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <img src="{{ request.user.avatar_url }}" alt="Profile" class="rounded-circle" width="30" height="30" style="object-fit:cover;">
+                                <span class="fw-semibold">{{ request.user.first_name|default:request.user.username }}</span>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2">
+                                <li class="px-3 py-2 border-bottom">
+                                    <div class="fw-bold text-dark">{{ request.user.get_full_name|default:request.user.username }}</div>
+                                    <div class="small text-muted">{{ request.user.email }}</div>
+                                </li>
+                                <li><a class="dropdown-item py-2" href="{% url 'accounts:profile' %}"><i class="bi bi-person me-2"></i>My Profile</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item py-2 text-danger" href="{% url 'accounts:logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</a></li>
+                            </ul>
+                        </div>
+                    {% else %}
+                        <a href="{% url 'accounts:login' %}" class="btn btn-sm btn-outline-custom">Log In</a>
+                        <a href="{% url 'accounts:register' %}" class="btn btn-sm btn-primary-custom">Register as Tenant</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Body Container -->
+    <main class="flex-grow-1 py-4">
+        <div class="container-xl">
+            {% include 'components/messages.html' %}
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    {% include 'components/footer.html' %}
+</div>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+
+{% block title %}Manage Tenants — Rental Management System{% endblock %}
+{% block page_title %}Tenant Management{% endblock %}
+{% block page_breadcrumb %}Tenants / Directory{% endblock %}
+
+{% block content %}
+<!-- Top Header & Summary -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold mb-0 text-dark">Tenant Directory</h4>
+        <p class="text-muted small mb-0">View registered tenants, account statuses, and rental histories.</p>
+    </div>
+</div>
+
+<!-- Search and Filter Bar -->
+<div class="card-custom mb-4">
+    <div class="card-body p-3">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-6">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                    <input type="text" name="q" value="{{ query }}" class="form-control border-start-0" placeholder="Search by name, email, or phone...">
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Account Statuses</option>
+                    <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active Accounts</option>
+                    <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Deactivated Accounts</option>
+                </select>
+            </div>
+
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-sm btn-primary-custom w-100">Filter</button>
+                {% if query or status_filter %}
+                <a href="{% url 'accounts:tenant_list' %}" class="btn btn-sm btn-outline-custom"><i class="bi bi-x"></i></a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Tenants Data Table -->
+<div class="table-custom-wrapper">
+    {% if tenants %}
+    <div class="table-responsive">
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>Tenant Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Current Status</th>
+                    <th>Registered Date</th>
+                    <th class="text-end pe-3">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tenant in tenants %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center gap-3">
+                            <img src="{{ tenant.avatar_url }}" alt="{{ tenant.username }}" class="rounded-circle" width="40" height="40" style="object-fit:cover;">
+                            <div>
+                                <a href="{% url 'accounts:tenant_detail' tenant.pk %}" class="fw-semibold text-dark text-decoration-none">
+                                    {{ tenant.get_full_name|default:tenant.username }}
+                                </a>
+                                <div class="text-muted extra-small" style="font-size:0.75rem;">@{{ tenant.username }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>{{ tenant.email }}</td>
+                    <td>{{ tenant.phone|default:'&mdash;' }}</td>
+                    <td>
+                        {% if tenant.is_active_tenant %}
+                        <span class="badge-status badge-active">Active</span>
+                        {% else %}
+                        <span class="badge-status badge-terminated">Deactivated</span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-muted">{{ tenant.date_joined|date:"M d, Y" }}</td>
+                    <td class="text-end pe-3">
+                        <a href="{% url 'accounts:tenant_detail' tenant.pk %}" class="btn btn-sm btn-outline-custom py-1 px-3">
+                            View Profile
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="p-3 border-top bg-light d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 small text-muted">
+        <div>Showing {{ tenants|length }} of {{ total_tenants_count }} tenants</div>
+        {% include 'components/pagination.html' %}
+    </div>
+
+    {% else %}
+    <div class="empty-state">
+        <img src="{% static 'images/empty-state.png' %}" alt="No tenants" class="empty-state-img">
+        <h5 class="empty-state-title">No tenants found</h5>
+        <p class="empty-state-desc">No registered tenants matched your search filter.</p>
+        <a href="{% url 'accounts:tenant_list' %}" class="btn btn-sm btn-primary-custom">Reset Filters</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

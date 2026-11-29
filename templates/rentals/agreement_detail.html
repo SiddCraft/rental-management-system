@@ -1,0 +1,163 @@
+{% extends 'base_admin.html' %}
+{% load static humanize %}
+
+{% block title %}Agreement {{ agreement.agreement_code }} — Rental Management System{% endblock %}
+{% block page_title %}Agreement Details{% endblock %}
+{% block page_breadcrumb %}Rentals / {{ agreement.agreement_code }}{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+    <!-- Left Column: Contract Terms & Property -->
+    <div class="col-lg-8">
+        <div class="card-custom mb-4">
+            <div class="card-header-custom">
+                <div>
+                    <h5 class="fw-bold mb-0 text-dark">Rental Lease Agreement Contract</h5>
+                    <div class="small text-muted">Reference: <strong class="text-primary">{{ agreement.agreement_code }}</strong></div>
+                </div>
+                <span class="badge-status badge-{{ agreement.status|lower }} fs-6 px-3 py-1">
+                    {{ agreement.get_status_display }}
+                </span>
+            </div>
+            <div class="card-body-custom">
+                <!-- Property Banner -->
+                <div class="d-flex align-items-center gap-3 p-3 bg-light rounded-3 mb-4 border">
+                    <img src="{{ agreement.property.image_url }}" alt="{{ agreement.property.title }}" class="rounded-2" width="100" height="75" style="object-fit:cover;">
+                    <div class="flex-grow-1">
+                        <h6 class="fw-bold text-dark mb-1">
+                            <a href="{% url 'properties:detail' agreement.property.pk %}" class="text-decoration-none text-dark">
+                                {{ agreement.property.title }}
+                            </a>
+                        </h6>
+                        <div class="text-muted small mb-1">{{ agreement.property.address }}, {{ agreement.property.city }}</div>
+                        <div class="small text-muted">{{ agreement.property.bedrooms }} Beds &bull; {{ agreement.property.bathrooms }} Baths &bull; {{ agreement.property.area_sqft }} sqft</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="fw-bold text-primary fs-5">?{{ agreement.monthly_rent|floatformat:2|intcomma }}<span class="small fw-normal text-muted">/mo</span></div>
+                        <div class="small text-muted">Deposit: ?{{ agreement.security_deposit|floatformat:2|intcomma }}</div>
+                    </div>
+                </div>
+
+                <!-- Terms & Dates -->
+                <div class="row g-3 small mb-4">
+                    <div class="col-sm-6">
+                        <div class="p-3 border rounded-3">
+                            <span class="text-muted d-block mb-1">Commencement Date:</span>
+                            <div class="fw-bold fs-6 text-dark">{{ agreement.start_date|date:"F d, Y" }}</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="p-3 border rounded-3">
+                            <span class="text-muted d-block mb-1">Expiration Date:</span>
+                            <div class="fw-bold fs-6 text-dark">{{ agreement.end_date|date:"F d, Y" }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <h6 class="fw-bold text-dark mb-2">Terms, Covenants & Conditions</h6>
+                <div class="p-3 bg-light rounded-3 text-secondary mb-4 small lh-lg" style="white-space: pre-line;">
+                    {{ agreement.terms_and_conditions|default:'Standard residential lease terms apply. Tenant is responsible for timely rent payments and adhering to property care standards.' }}
+                </div>
+
+                {% if agreement.notes %}
+                <h6 class="fw-bold text-dark mb-2">Administrative Notes</h6>
+                <div class="p-3 bg-light rounded-3 text-secondary small" style="white-space: pre-line;">
+                    {{ agreement.notes }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Rent Invoices & Payment Schedule for this agreement -->
+        <div class="card-custom">
+            <div class="card-header-custom">
+                <h6 class="fw-bold mb-0 text-dark">Invoices & Rent Payment Ledger ({{ payments.count }})</h6>
+                <a href="{% url 'payments:create' %}?agreement_id={{ agreement.pk }}" class="btn btn-sm btn-outline-custom">
+                    <i class="bi bi-plus-lg me-1"></i> Generate Invoice
+                </a>
+            </div>
+            <div class="card-body p-0">
+                {% if payments %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="ps-3">Payment Code</th>
+                                <th>Billing Month</th>
+                                <th>Amount</th>
+                                <th>Due Date</th>
+                                <th>Status</th>
+                                <th class="text-end pe-3">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pay in payments %}
+                            <tr>
+                                <td class="ps-3 fw-semibold">{{ pay.payment_code }}</td>
+                                <td>{{ pay.billing_month }}</td>
+                                <td class="fw-bold text-dark">?{{ pay.amount|floatformat:2|intcomma }}</td>
+                                <td>{{ pay.due_date|date:"M d, Y" }}</td>
+                                <td><span class="badge-status badge-{{ pay.status|lower }}">{{ pay.get_status_display }}</span></td>
+                                <td class="text-end pe-3">
+                                    <a href="{% url 'payments:detail' pay.pk %}" class="btn btn-sm btn-outline-custom py-0 px-2">View</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4 text-muted small">
+                    No rent payment invoices have been generated for this agreement yet.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Tenant Dossier & Actions -->
+    <div class="col-lg-4">
+        <!-- Tenant Card -->
+        <div class="card-custom mb-4">
+            <div class="card-header-custom">
+                <h6 class="fw-bold mb-0">Tenant Details</h6>
+            </div>
+            <div class="card-body-custom text-center">
+                <img src="{{ agreement.tenant.avatar_url }}" alt="{{ agreement.tenant.username }}" class="rounded-circle shadow-sm mb-2" width="70" height="70" style="object-fit:cover;">
+                <h6 class="fw-bold mb-1 text-dark">{{ agreement.tenant.get_full_name|default:agreement.tenant.username }}</h6>
+                <div class="small text-muted mb-3">{{ agreement.tenant.email }}</div>
+
+                <div class="text-start small border-top pt-2">
+                    <div class="py-1"><strong>Phone:</strong> {{ agreement.tenant.phone|default:'Not provided' }}</div>
+                    <div class="py-1"><strong>Member Since:</strong> {{ agreement.tenant.date_joined|date:"M d, Y" }}</div>
+                </div>
+
+                <a href="{% url 'accounts:tenant_detail' agreement.tenant.pk %}" class="btn btn-sm btn-outline-custom w-100 mt-2">
+                    View Tenant Profile
+                </a>
+            </div>
+        </div>
+
+        <!-- Management Actions Card -->
+        <div class="card-custom">
+            <div class="card-header-custom">
+                <h6 class="fw-bold mb-0 text-dark">Management Controls</h6>
+            </div>
+            <div class="card-body-custom d-grid gap-2">
+                <a href="{% url 'payments:create' %}?agreement_id={{ agreement.pk }}" class="btn btn-primary-custom">
+                    <i class="bi bi-cash-stack me-1"></i> Generate Monthly Rent Invoice
+                </a>
+
+                {% if agreement.status == 'ACTIVE' %}
+                <form method="post" action="{% url 'rentals:terminate' agreement.pk %}" class="mt-2">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger w-100" data-confirm="Are you sure you want to terminate this lease agreement? The property will be set back to Available.">
+                        <i class="bi bi-x-octagon me-1"></i> Terminate Lease Contract
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

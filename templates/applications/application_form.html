@@ -1,0 +1,79 @@
+{% extends 'base_tenant.html' %}
+{% load static humanize %}
+
+{% block title %}Apply for {{ property.title }} — Rental Management System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card-custom">
+            <div class="card-header-custom">
+                <div>
+                    <h5 class="fw-bold mb-0 text-dark">Rental Application</h5>
+                    <div class="small text-muted">Complete the fields below to submit your rental application.</div>
+                </div>
+                <a href="{% url 'properties:detail' property.pk %}" class="btn btn-sm btn-outline-custom">Cancel</a>
+            </div>
+
+            <div class="card-body-custom">
+                <!-- Property Summary Banner -->
+                <div class="d-flex align-items-center gap-3 p-3 bg-light rounded-3 mb-4 border">
+                    <img src="{{ property.image_url }}" alt="{{ property.title }}" class="rounded-2" width="80" height="60" style="object-fit:cover;">
+                    <div class="flex-grow-1">
+                        <h6 class="fw-bold text-dark mb-1">{{ property.title }}</h6>
+                        <div class="text-muted small">{{ property.address }}, {{ property.city }}</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="fw-bold text-primary fs-5">&#8377;{{ property.monthly_rent|floatformat:2|intcomma }}<span class="small fw-normal text-muted">/mo</span></div>
+                        <div class="small text-muted">Dep: &#8377;{{ property.security_deposit|floatformat:2|intcomma }}</div>
+                    </div>
+                </div>
+
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 small mb-3">
+                        {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Move-in date -->
+                    <div class="mb-3">
+                        <label class="form-label">Preferred Move-In Date <span class="text-danger">*</span></label>
+                        {{ form.requested_move_in_date }}
+                        <div class="form-text small">Please specify your target move-in date.</div>
+                        {% if form.requested_move_in_date.errors %}
+                            <div class="text-danger small mt-1">{{ form.requested_move_in_date.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Applicant Message -->
+                    <div class="mb-4">
+                        <label class="form-label">Applicant Statement & Introduction</label>
+                        {{ form.message }}
+                        <div class="form-text small">Include details about your employment, intended occupants, reason for moving, or any questions.</div>
+                        {% if form.message.errors %}
+                            <div class="text-danger small mt-1">{{ form.message.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="alert alert-info small d-flex align-items-center gap-2 mb-4">
+                        <i class="bi bi-shield-check fs-5 text-primary"></i>
+                        <div>
+                            By submitting this application, you authorize the property manager to review your contact details and evaluate your application for occupancy.
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                        <a href="{% url 'properties:detail' property.pk %}" class="btn btn-outline-custom">Cancel</a>
+                        <button type="submit" class="btn btn-primary-custom px-4">
+                            <i class="bi bi-send me-1"></i> Submit Application
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends 'base_tenant.html' %}
+{% load static humanize %}
+
+{% block title %}My Rental Applications — Rental Management System{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold text-dark mb-1">My Rental Applications</h3>
+        <p class="text-muted mb-0">Track real-time status and reviews on your submitted rental applications.</p>
+    </div>
+    <a href="{% url 'properties:browse' %}" class="btn btn-outline-custom">
+        <i class="bi bi-search me-1"></i> Browse More Properties
+    </a>
+</div>
+
+<div class="table-custom-wrapper">
+    {% if applications %}
+    <div class="table-responsive">
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>Application Ref</th>
+                    <th>Property</th>
+                    <th>Monthly Rent</th>
+                    <th>Target Move-In</th>
+                    <th>Submitted Date</th>
+                    <th>Status</th>
+                    <th class="text-end pe-3">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for app in applications %}
+                <tr>
+                    <td class="fw-bold text-primary">#APP-{{ app.id }}</td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <img src="{{ app.property.image_url }}" alt="{{ app.property.title }}" class="property-table-thumb">
+                            <div>
+                                <a href="{% url 'properties:detail' app.property.pk %}" class="fw-semibold text-dark text-decoration-none">
+                                    {{ app.property.title }}
+                                </a>
+                                <div class="text-muted extra-small" style="font-size:0.75rem;">{{ app.property.city }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="fw-bold text-dark">&#8377;{{ app.property.monthly_rent|floatformat:2|intcomma }}/mo</td>
+                    <td>{{ app.requested_move_in_date|date:"M d, Y" }}</td>
+                    <td class="small text-muted">{{ app.applied_at|date:"M d, Y" }}</td>
+                    <td>
+                        <span class="badge-status badge-{{ app.status|lower }}">{{ app.get_status_display }}</span>
+                    </td>
+                    <td class="text-end pe-3">
+                        {% if app.status == 'PENDING' or app.status == 'UNDER_REVIEW' %}
+                        <a href="{% url 'applications:withdraw' app.pk %}" data-confirm="Are you sure you want to withdraw this application?" class="btn btn-sm btn-outline-danger py-1 px-2">
+                            Withdraw
+                        </a>
+                        {% elif app.status == 'APPROVED' %}
+                        <span class="badge bg-success-subtle text-success border border-success-subtle py-1 px-2">Approved &mdash; Lease Pending</span>
+                        {% else %}
+                        <span class="text-muted small">&mdash;</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="p-3 border-top bg-light d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 small text-muted">
+        <div>Showing {{ applications|length }} of {{ total_count }} applications</div>
+        {% include 'components/pagination.html' %}
+    </div>
+
+    {% else %}
+    <div class="empty-state py-5 text-center">
+        <img src="{% static 'images/empty-state.png' %}" alt="No applications" class="empty-state-img">
+        <h4 class="empty-state-title">No applications yet</h4>
+        <p class="empty-state-desc">You haven't submitted any rental applications. Find a home you love and apply today.</p>
+        <a href="{% url 'properties:browse' %}" class="btn btn-primary-custom btn-sm">Find Available Rentals</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

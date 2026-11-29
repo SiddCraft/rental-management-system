@@ -1,0 +1,152 @@
+{% extends request.user.is_admin_user|yesno:'base_admin.html,base_tenant.html' %}
+{% load static humanize %}
+
+{% block title %}Invoice {{ payment.payment_code }} — Rental Management System{% endblock %}
+{% block page_title %}Rent Payment Voucher{% endblock %}
+{% block page_breadcrumb %}Payments / {{ payment.payment_code }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <!-- Printable Invoice Voucher Card -->
+        <div class="card-custom mb-4" id="printableInvoice">
+            <div class="card-header-custom bg-light">
+                <div class="d-flex align-items-center gap-2">
+                    <img src="{% static 'images/logo.png' %}" alt="Logo" height="32">
+                    <h5 class="fw-bold mb-0 text-dark">RENT PAYMENT VOUCHER</h5>
+                </div>
+                <div>
+                    <span class="badge-status badge-{{ payment.status|lower }} fs-6 px-3 py-1">
+                        {{ payment.get_status_display }}
+                    </span>
+                </div>
+            </div>
+
+            <div class="card-body p-4 p-md-5">
+                <!-- Top Voucher Specs -->
+                <div class="row justify-content-between align-items-start mb-4">
+                    <div class="col-sm-6">
+                        <div class="text-muted small text-uppercase fw-semibold">Invoice Voucher #</div>
+                        <div class="h4 fw-bold text-primary mb-1">{{ payment.payment_code }}</div>
+                        <div class="text-muted small">Billing Period: <strong class="text-dark">{{ payment.billing_month }}</strong></div>
+                        <div class="text-muted small">Agreement Ref: <strong class="text-dark">{{ payment.agreement.agreement_code }}</strong></div>
+                    </div>
+                    <div class="col-sm-6 text-sm-end mt-3 mt-sm-0">
+                        <div class="text-muted small text-uppercase fw-semibold">Due Date</div>
+                        <div class="h5 fw-bold text-dark mb-1">{{ payment.due_date|date:"F d, Y" }}</div>
+                        {% if payment.is_paid %}
+                        <div class="text-success small fw-semibold"><i class="bi bi-check2-circle me-1"></i>Paid on {{ payment.payment_date|date:"F d, Y" }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <hr class="text-muted opacity-25 my-4">
+
+                <!-- Parties Info -->
+                <div class="row g-4 mb-4">
+                    <div class="col-sm-6">
+                        <h6 class="text-muted small text-uppercase fw-bold mb-2">Billed To (Tenant)</h6>
+                        <div class="fw-bold text-dark fs-6">{{ payment.tenant.get_full_name }}</div>
+                        <div class="small text-muted">{{ payment.tenant.email }}</div>
+                        <div class="small text-muted">{{ payment.tenant.phone|default:'Phone not provided' }}</div>
+                    </div>
+                    <div class="col-sm-6 text-sm-end">
+                        <h6 class="text-muted small text-uppercase fw-bold mb-2">Property Leased</h6>
+                        <div class="fw-bold text-dark fs-6">{{ payment.property.title }}</div>
+                        <div class="small text-muted">{{ payment.property.address }}</div>
+                        <div class="small text-muted">{{ payment.property.city }}, {{ payment.property.state }}</div>
+                    </div>
+                </div>
+
+                <!-- Ledger Table -->
+                <div class="table-responsive mb-4">
+                    <table class="table table-bordered mb-0">
+                        <thead class="bg-light small">
+                            <tr>
+                                <th>Description</th>
+                                <th>Billing Period</th>
+                                <th class="text-end">Amount Due</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Monthly Residential Rent &mdash; {{ payment.property.title }}</td>
+                                <td>{{ payment.billing_month }}</td>
+                                <td class="text-end fw-bold text-dark">&#8377;{{ payment.amount|floatformat:2|intcomma }}</td>
+                            </tr>
+                        </tbody>
+                        <tfoot class="bg-light">
+                            <tr>
+                                <th colspan="2" class="text-end">Total Amount:</th>
+                                <th class="text-end fs-5 text-primary fw-bold">&#8377;{{ payment.amount|floatformat:2|intcomma }}</th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <!-- Transaction Details if Paid -->
+                {% if payment.is_paid %}
+                <div class="p-3 bg-success-subtle border border-success-subtle rounded-3 small mb-3">
+                    <h6 class="fw-bold text-success mb-2"><i class="bi bi-check-circle-fill me-1"></i> Payment Settlement Confirmation</h6>
+                    <div class="row g-2">
+                        <div class="col-sm-6"><strong>Payment Method:</strong> {{ payment.get_payment_method_display }}</div>
+                        <div class="col-sm-6"><strong>Payment Date:</strong> {{ payment.payment_date|date:"F d, Y" }}</div>
+                        <div class="col-sm-6"><strong>Reference ID:</strong> {{ payment.transaction_reference|default:'None' }}</div>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if payment.notes %}
+                <div class="small text-muted mt-3">
+                    <strong>Notes:</strong> {{ payment.notes }}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="card-footer bg-light p-3 d-flex justify-content-between align-items-center">
+                <button type="button" onclick="window.print();" class="btn btn-sm btn-outline-custom">
+                    <i class="bi bi-printer me-1"></i> Print Voucher
+                </button>
+                <a href="{% if request.user.is_admin_user %}{% url 'payments:list' %}{% else %}{% url 'payments:my_payments' %}{% endif %}" class="btn btn-sm btn-outline-custom">
+                    Back to Payments
+                </a>
+            </div>
+        </div>
+
+        <!-- Administrator: Mark as Paid Form -->
+        {% if request.user.is_admin_user and not payment.is_paid %}
+        <div class="card-custom border-success mb-4">
+            <div class="card-header-custom bg-success-subtle">
+                <h6 class="fw-bold mb-0 text-success"><i class="bi bi-cash-coin me-1"></i> Record & Settle Payment (Mark as Paid)</h6>
+            </div>
+            <div class="card-body-custom">
+                <form method="post" action="{% url 'payments:mark_paid' payment.pk %}">
+                    {% csrf_token %}
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label small">Payment Method <span class="text-danger">*</span></label>
+                            {{ mark_form.payment_method }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Payment Date <span class="text-danger">*</span></label>
+                            {{ mark_form.payment_date }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Transaction / Check Ref</label>
+                            {{ mark_form.transaction_reference }}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Verification Notes</label>
+                        {{ mark_form.notes }}
+                    </div>
+                    <button type="submit" class="btn btn-success w-100 py-2">
+                        <i class="bi bi-check2-circle me-1"></i> Confirm Payment Receipt
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,178 @@
+{% extends 'base_tenant.html' %}
+{% load static humanize %}
+
+{% block title %}My Tenant Dashboard — Rental Management System{% endblock %}
+
+{% block content %}
+<!-- Welcome Header -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold text-dark mb-1">Hello, {{ request.user.first_name|default:request.user.username }}!</h3>
+        <p class="text-muted mb-0">Manage your active lease, track rental applications, and monitor payment schedules.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'properties:browse' %}" class="btn btn-primary-custom d-flex align-items-center gap-2">
+            <i class="bi bi-search"></i> Browse Rentals
+        </a>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Active Rental Lease Card -->
+    <div class="col-lg-7">
+        <div class="card-custom h-100">
+            <div class="card-header-custom">
+                <h5 class="fw-bold mb-0 text-dark">Current Lease Agreement</h5>
+                {% if active_lease %}
+                <span class="badge-status badge-active">Active Lease</span>
+                {% endif %}
+            </div>
+            <div class="card-body-custom">
+                {% if active_lease %}
+                <div class="row g-3 align-items-center">
+                    <div class="col-sm-4">
+                        <img src="{{ active_lease.property.image_url }}" alt="{{ active_lease.property.title }}" class="img-fluid rounded-3 shadow-sm w-100" style="height: 150px; object-fit: cover;">
+                    </div>
+                    <div class="col-sm-8">
+                        <h5 class="fw-bold mb-1">{{ active_lease.property.title }}</h5>
+                        <div class="text-muted small mb-2"><i class="bi bi-geo-alt me-1"></i>{{ active_lease.property.address }}, {{ active_lease.property.city }}</div>
+
+                        <div class="row g-2 mt-2 pt-2 border-top small">
+                            <div class="col-6">
+                                <span class="text-muted">Monthly Rent:</span>
+                                <div class="fw-bold text-dark fs-6">&#8377;{{ active_lease.monthly_rent|floatformat:2|intcomma }}</div>
+                            </div>
+                            <div class="col-6">
+                                <span class="text-muted">Agreement Ref:</span>
+                                <div class="fw-semibold text-primary">{{ active_lease.agreement_code }}</div>
+                            </div>
+                            <div class="col-6">
+                                <span class="text-muted">Lease Start:</span>
+                                <div class="fw-semibold">{{ active_lease.start_date|date:"M d, Y" }}</div>
+                            </div>
+                            <div class="col-6">
+                                <span class="text-muted">Lease End:</span>
+                                <div class="fw-semibold">{{ active_lease.end_date|date:"M d, Y" }}</div>
+                            </div>
+                        </div>
+
+                        <div class="mt-3">
+                            <a href="{% url 'rentals:my_rental' %}" class="btn btn-sm btn-outline-custom">View Full Lease Details</a>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="empty-state py-4 text-center">
+                    <img src="{% static 'images/empty-state.png' %}" alt="No active lease" class="empty-state-img" style="max-width: 100px;">
+                    <div class="empty-state-title">No Active Rental Agreement</div>
+                    <p class="empty-state-desc">You are not currently leasing a property with us. Browse our vacancies to find your new home!</p>
+                    <a href="{% url 'properties:browse' %}" class="btn btn-primary-custom btn-sm">Explore Available Listings</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Rent Payment Alert Card -->
+    <div class="col-lg-5">
+        <div class="card-custom h-100">
+            <div class="card-header-custom">
+                <h5 class="fw-bold mb-0 text-dark">Rent Payment Status</h5>
+                <a href="{% url 'payments:my_payments' %}" class="small text-primary text-decoration-none">Payment History</a>
+            </div>
+            <div class="card-body-custom d-flex flex-column justify-content-center">
+                {% if next_due_payment %}
+                <div class="p-3 rounded-3 {% if next_due_payment.status == 'OVERDUE' %}bg-danger-subtle border border-danger-subtle{% else %}bg-warning-subtle border border-warning-subtle{% endif %} mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="small fw-semibold {% if next_due_payment.status == 'OVERDUE' %}text-danger{% else %}text-warning-emphasis{% endif %}">
+                            <i class="bi bi-clock-history me-1"></i> {{ next_due_payment.billing_month }} Rent
+                        </span>
+                        <span class="badge-status badge-{{ next_due_payment.status|lower }}">{{ next_due_payment.get_status_display }}</span>
+                    </div>
+                    <div class="h3 fw-bold text-dark mb-1">&#8377;{{ next_due_payment.amount|floatformat:2|intcomma }}</div>
+                    <div class="small text-muted">Payment Due by: <strong class="text-dark">{{ next_due_payment.due_date|date:"F d, Y" }}</strong></div>
+                </div>
+
+                <div class="small text-muted mb-3">
+                    <i class="bi bi-info-circle me-1"></i> Invoices are generated automatically by your property manager. Contact management once you send bank transfer or payment.
+                </div>
+
+                <a href="{% url 'payments:detail' next_due_payment.pk %}" class="btn btn-outline-custom w-100">
+                    <i class="bi bi-receipt me-1"></i> View Invoice Voucher
+                </a>
+                {% else %}
+                <div class="text-center py-4">
+                    <div class="rounded-circle bg-success-subtle text-success d-inline-flex p-3 mb-2">
+                        <i class="bi bi-check2-circle fs-2"></i>
+                    </div>
+                    <h6 class="fw-bold text-dark mb-1">All Caught Up!</h6>
+                    <p class="text-muted small mb-0">You have no pending or overdue rent bills at this time.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Row: My Applications Tracker -->
+<div class="row g-4">
+    <div class="col-12">
+        <div class="card-custom">
+            <div class="card-header-custom">
+                <h5 class="fw-bold mb-0 text-dark">My Rental Applications</h5>
+                <a href="{% url 'applications:my_applications' %}" class="small text-primary text-decoration-none">View All Applications</a>
+            </div>
+            <div class="card-body p-0">
+                {% if applications %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light small text-muted">
+                            <tr>
+                                <th class="ps-3">Application ID</th>
+                                <th>Property</th>
+                                <th>Requested Move-In</th>
+                                <th>Submitted On</th>
+                                <th>Status</th>
+                                <th class="text-end pe-3">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small">
+                            {% for app in applications %}
+                            <tr>
+                                <td class="ps-3 fw-bold text-primary">#APP-{{ app.id }}</td>
+                                <td>
+                                    <a href="{% url 'properties:detail' app.property.pk %}" class="text-decoration-none text-dark fw-semibold">
+                                        {{ app.property.title }}
+                                    </a>
+                                    <div class="text-muted extra-small" style="font-size: 0.75rem;">&#8377;{{ app.property.monthly_rent }}/mo &bull; {{ app.property.city }}</div>
+                                </td>
+                                <td>{{ app.requested_move_in_date|date:"M d, Y" }}</td>
+                                <td>{{ app.applied_at|date:"M d, Y" }}</td>
+                                <td>
+                                    <span class="badge-status badge-{{ app.status|lower }}">{{ app.get_status_display }}</span>
+                                </td>
+                                <td class="text-end pe-3">
+                                    {% if app.status == 'PENDING' or app.status == 'UNDER_REVIEW' %}
+                                    <a href="{% url 'applications:withdraw' app.pk %}" data-confirm="Are you sure you want to withdraw this application?" class="btn btn-sm btn-outline-danger py-1 px-2">Withdraw</a>
+                                    {% else %}
+                                    <span class="text-muted">&mdash;</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state py-4 text-center">
+                    <img src="{% static 'images/empty-state.png' %}" alt="No applications" class="empty-state-img" style="max-width: 90px;">
+                    <div class="empty-state-title">No applications submitted yet</div>
+                    <p class="empty-state-desc">Found a property you like? Submit an application to get started.</p>
+                    <a href="{% url 'properties:browse' %}" class="btn btn-sm btn-primary-custom">Browse Available Rentals</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

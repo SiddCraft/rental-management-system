@@ -1,0 +1,395 @@
+{% extends 'base_admin.html' %}
+{% load static humanize %}
+
+{% block title %}Admin Dashboard — Rental Management System{% endblock %}
+{% block page_title %}Executive Dashboard{% endblock %}
+{% block page_breadcrumb %}Dashboard / Overview & Analytics{% endblock %}
+
+{% block content %}
+<!-- Quick Actions Bar -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold mb-0 text-dark">Portfolio Overview</h4>
+        <p class="text-muted small mb-0">Real-time performance metrics and operational alerts</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'properties:create' %}" class="btn btn-primary d-flex align-items-center gap-2">
+            <i class="bi bi-plus-lg"></i> Add Property
+        </a>
+        <a href="{% url 'rentals:create' %}" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2">
+            <i class="bi bi-file-earmark-plus"></i> New Agreement
+        </a>
+        <a href="{% url 'payments:create' %}" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2">
+            <i class="bi bi-cash-stack"></i> Record Payment
+        </a>
+        <a href="{% url 'reports:index' %}" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2">
+            <i class="bi bi-download"></i> Reports
+        </a>
+    </div>
+</div>
+
+<!-- Key Performance Indicators (Cards) -->
+<div class="row g-3 mb-4">
+    <!-- Total Properties -->
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-title">Total Properties</div>
+                    <div class="stat-value">{{ total_properties }}</div>
+                    <div class="stat-meta text-muted">
+                        <span class="text-success fw-semibold">{{ available_properties }}</span> available
+                    </div>
+                </div>
+                <div class="stat-icon-wrapper stat-icon-blue">
+                    <i class="bi bi-buildings"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Leases -->
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-title">Active Leases</div>
+                    <div class="stat-value">{{ active_rentals }}</div>
+                    <div class="stat-meta text-muted">
+                        <span class="text-primary fw-semibold">{{ occupied_properties }}</span> occupied units
+                    </div>
+                </div>
+                <div class="stat-icon-wrapper stat-icon-green">
+                    <i class="bi bi-file-earmark-check"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Total Tenants -->
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-title">Registered Tenants</div>
+                    <div class="stat-value">{{ total_tenants }}</div>
+                    <div class="stat-meta text-muted">Verified accounts</div>
+                </div>
+                <div class="stat-icon-wrapper stat-icon-purple">
+                    <i class="bi bi-people"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Monthly Collected -->
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-title">Collected Rent</div>
+                    <div class="stat-value">₹{{ monthly_collected|floatformat:0|intcomma }}</div>
+                    <div class="stat-meta text-muted">Current billing period</div>
+                </div>
+                <div class="stat-icon-wrapper stat-icon-green">
+                    <i class="bi bi-cash-stack"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Secondary Financial Status Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-4">
+        <div class="stat-card border-start border-4 border-warning">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-title">Pending Rent Invoices</div>
+                    <div class="h4 fw-bold mb-0 text-warning-emphasis">₹{{ pending_payments_total|floatformat:2|intcomma }}</div>
+                    <div class="small text-muted">{{ pending_payments_count }} invoice{{ pending_payments_count|pluralize }} awaiting payment</div>
+                </div>
+                <i class="bi bi-hourglass-split text-warning fs-2"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-4">
+        <div class="stat-card border-start border-4 border-danger">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-title">Overdue Rent Balances</div>
+                    <div class="h4 fw-bold mb-0 text-danger">₹{{ overdue_payments_total|floatformat:2|intcomma }}</div>
+                    <div class="small text-muted">{{ overdue_payments_count }} past-due payment{{ overdue_payments_count|pluralize }}</div>
+                </div>
+                <i class="bi bi-exclamation-triangle-fill text-danger fs-2"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-12 col-xl-4">
+        <div class="stat-card border-start border-4 border-info">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-title">Maintenance Units</div>
+                    <div class="h4 fw-bold mb-0 text-info-emphasis">{{ maintenance_properties }}</div>
+                    <div class="small text-muted">Properties undergoing service/repairs</div>
+                </div>
+                <i class="bi bi-tools text-info fs-2"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+    <!-- Monthly Income Chart -->
+    <div class="col-lg-8">
+        <div class="card-custom h-100">
+            <div class="card-header-custom">
+                <h6 class="fw-bold mb-0 text-dark">Rental Income Trends (Past 6 Months)</h6>
+                <span class="badge bg-light text-secondary border">Real-time DB Data</span>
+            </div>
+            <div class="card-body-custom">
+                <div style="height: 280px; position: relative;">
+                    <canvas id="monthlyIncomeChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Occupancy & Payment Distribution Chart -->
+    <div class="col-lg-4">
+        <div class="card-custom h-100">
+            <div class="card-header-custom">
+                <h6 class="fw-bold mb-0 text-dark">Portfolio Occupancy</h6>
+                <span class="badge bg-light text-secondary border">Units</span>
+            </div>
+            <div class="card-body-custom d-flex flex-column align-items-center justify-content-center">
+                <div style="width: 220px; height: 220px; position: relative;">
+                    <canvas id="occupancyChart"></canvas>
+                </div>
+                <div class="d-flex justify-content-center gap-3 mt-3 small text-muted">
+                    <div><i class="bi bi-circle-fill text-primary me-1"></i>Occupied ({{ occupied_properties }})</div>
+                    <div><i class="bi bi-circle-fill text-success me-1"></i>Available ({{ available_properties }})</div>
+                    <div><i class="bi bi-circle-fill text-warning me-1"></i>Maint ({{ maintenance_properties }})</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Operational Lists Row -->
+<div class="row g-4">
+    <!-- Recent Applications -->
+    <div class="col-lg-6">
+        <div class="card-custom h-100">
+            <div class="card-header-custom">
+                <h6 class="fw-bold mb-0 text-dark">Recent Rental Applications</h6>
+                <a href="{% url 'applications:list' %}" class="small text-primary fw-semibold text-decoration-none">View All</a>
+            </div>
+            <div class="card-body p-0">
+                {% if recent_applications %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light small text-muted">
+                            <tr>
+                                <th class="ps-3">Applicant</th>
+                                <th>Property</th>
+                                <th>Status</th>
+                                <th class="text-end pe-3">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small">
+                            {% for app in recent_applications %}
+                            <tr>
+                                <td class="ps-3 fw-semibold">
+                                    {{ app.tenant.get_full_name|default:app.tenant.username }}
+                                    <div class="text-muted extra-small" style="font-size: 0.75rem;">{{ app.applied_at|date:"M d, Y" }}</div>
+                                </td>
+                                <td>{{ app.property.title|truncatechars:24 }}</td>
+                                <td><span class="badge-status badge-{{ app.status|lower }}">{{ app.get_status_display }}</span></td>
+                                <td class="text-end pe-3">
+                                    <a href="{% url 'applications:detail' app.pk %}" class="btn btn-sm btn-outline-secondary py-1 px-2">Review</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state py-4">
+                    <img src="{% static 'images/empty-state.png' %}" alt="No data" class="empty-state-img" style="max-width: 90px;">
+                    <div class="empty-state-title">No pending applications</div>
+                    <div class="empty-state-desc">New applications from prospective tenants will appear here.</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Payments -->
+    <div class="col-lg-6">
+        <div class="card-custom h-100">
+            <div class="card-header-custom">
+                <h6 class="fw-bold mb-0 text-dark">Recent Payment Activity</h6>
+                <a href="{% url 'payments:list' %}" class="small text-primary fw-semibold text-decoration-none">View All</a>
+            </div>
+            <div class="card-body p-0">
+                {% if recent_payments %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light small text-muted">
+                            <tr>
+                                <th class="ps-3">Receipt / Tenant</th>
+                                <th>Month</th>
+                                <th>Amount</th>
+                                <th class="text-end pe-3">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small">
+                            {% for pay in recent_payments %}
+                            <tr>
+                                <td class="ps-3">
+                                    <div class="fw-semibold">{{ pay.payment_code }}</div>
+                                    <div class="text-muted" style="font-size: 0.75rem;">{{ pay.tenant.get_full_name|default:pay.tenant.username }}</div>
+                                </td>
+                                <td>{{ pay.billing_month }}</td>
+                                <td class="fw-bold text-dark">₹{{ pay.amount|floatformat:2|intcomma }}</td>
+                                <td class="text-end pe-3">
+                                    <span class="badge-status badge-{{ pay.status|lower }}">{{ pay.get_status_display }}</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state py-4">
+                    <img src="{% static 'images/empty-state.png' %}" alt="No data" class="empty-state-img" style="max-width: 90px;">
+                    <div class="empty-state-title">No payment records yet</div>
+                    <div class="empty-state-desc">Generate monthly rent invoices to begin tracking income.</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upcoming Lease Expirations (Warning Section) -->
+{% if upcoming_expirations %}
+<div class="card-custom mt-4 border-warning">
+    <div class="card-header-custom bg-warning-subtle">
+        <h6 class="fw-bold mb-0 text-warning-emphasis">
+            <i class="bi bi-clock-history me-1"></i> Upcoming Lease Expirations (Next 60 Days)
+        </h6>
+        <span class="badge bg-warning text-dark">{{ upcoming_expirations.count }} Lease{{ upcoming_expirations.count|pluralize }}</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-3">Agreement</th>
+                        <th>Tenant</th>
+                        <th>Property</th>
+                        <th>End Date</th>
+                        <th class="text-end pe-3">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for agr in upcoming_expirations %}
+                    <tr>
+                        <td class="ps-3 fw-bold text-primary">{{ agr.agreement_code }}</td>
+                        <td>{{ agr.tenant.get_full_name }}</td>
+                        <td>{{ agr.property.title }}</td>
+                        <td class="text-danger fw-semibold">{{ agr.end_date|date:"M d, Y" }}</td>
+                        <td class="text-end pe-3">
+                            <a href="{% url 'rentals:detail' agr.pk %}" class="btn btn-sm btn-outline-secondary py-1 px-2">Manage</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // 1. Monthly Income Line Chart
+    const incomeCtx = document.getElementById('monthlyIncomeChart');
+    if (incomeCtx) {
+        const incomeLabels = {{ chart_income_labels|safe }};
+        const incomeValues = {{ chart_income_values|safe }};
+
+        new Chart(incomeCtx, {
+            type: 'line',
+            data: {
+                labels: incomeLabels,
+                datasets: [{
+                    label: 'Rent Income (?)',
+                    data: incomeValues,
+                    borderColor: '#2563eb',
+                    backgroundColor: 'rgba(37, 99, 235, 0.08)',
+                    borderWidth: 2.5,
+                    fill: true,
+                    tension: 0.35,
+                    pointBackgroundColor: '#2563eb',
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: '#f1f5f9' },
+                        ticks: {
+                            callback: function(val) { return '₹' + val.toLocaleString(); }
+                        }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+    }
+
+    // 2. Occupancy Donut Chart
+    const occCtx = document.getElementById('occupancyChart');
+    if (occCtx) {
+        const occData = {{ chart_property_occupancy|safe }};
+        new Chart(occCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Occupied', 'Available', 'Maintenance'],
+                datasets: [{
+                    data: occData,
+                    backgroundColor: ['#2563eb', '#10b981', '#f59e0b'],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '72%',
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

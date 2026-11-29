@@ -1,0 +1,126 @@
+{% extends 'base_admin.html' %}
+{% load static humanize %}
+
+{% block title %}Reports & Analytics — Rental Management System{% endblock %}
+{% block page_title %}Reports & Analytics Center{% endblock %}
+{% block page_breadcrumb %}Reports / Overview{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h4 class="fw-bold text-dark mb-1">Financial & Occupancy Reporting</h4>
+    <p class="text-muted small">Generate real-time analytics reports with database records and instant CSV export capabilities.</p>
+</div>
+
+<!-- Report Overview KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-title">Portfolio Occupancy</div>
+            <div class="stat-value text-primary">{{ occupancy_rate }}%</div>
+            <div class="stat-meta text-muted">{{ occupied_properties }} of {{ total_properties }} units occupied</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-title">Gross Settled Revenue</div>
+            <div class="stat-value text-success">?{{ total_revenue|floatformat:2|intcomma }}</div>
+            <div class="stat-meta text-muted">All-time collected rent</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-title">Total Overdue Rent</div>
+            <div class="stat-value text-danger">?{{ total_overdue|floatformat:2|intcomma }}</div>
+            <div class="stat-meta text-muted">Past due invoices</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-title">Active Tenancies</div>
+            <div class="stat-value text-dark">{{ active_leases_count }}</div>
+            <div class="stat-meta text-muted">{{ active_tenants_count }} registered tenants</div>
+        </div>
+    </div>
+</div>
+
+<!-- Deep-Dive Reports Cards -->
+<div class="row g-4">
+    <!-- Occupancy Report -->
+    <div class="col-md-4">
+        <div class="card-custom h-100 d-flex flex-column">
+            <div class="card-body p-4 d-flex flex-column flex-grow-1">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="stat-icon-wrapper stat-icon-blue">
+                        <i class="bi bi-buildings"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold mb-0 text-dark">Property Occupancy Report</h5>
+                        <div class="text-muted small">Units & Status Breakdown</div>
+                    </div>
+                </div>
+                <p class="text-secondary small flex-grow-1">
+                    Complete listing of all units, inventory availability, square footage, pricing, and occupancy statuses.
+                </p>
+                <div class="d-flex gap-2 pt-3 border-top mt-auto">
+                    <a href="{% url 'reports:occupancy' %}" class="btn btn-sm btn-outline-custom w-50">View Report</a>
+                    <a href="{% url 'reports:occupancy' %}?export=csv" class="btn btn-sm btn-primary-custom w-50">
+                        <i class="bi bi-filetype-csv me-1"></i> Export CSV
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Income Report -->
+    <div class="col-md-4">
+        <div class="card-custom h-100 d-flex flex-column">
+            <div class="card-body p-4 d-flex flex-column flex-grow-1">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="stat-icon-wrapper stat-icon-green">
+                        <i class="bi bi-cash-stack"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold mb-0 text-dark">Rental Income Report</h5>
+                        <div class="text-muted small">Collections & Revenue</div>
+                    </div>
+                </div>
+                <p class="text-secondary small flex-grow-1">
+                    Historical collection records, payment methods, transaction reference IDs, and date-range filters.
+                </p>
+                <div class="d-flex gap-2 pt-3 border-top mt-auto">
+                    <a href="{% url 'reports:income' %}" class="btn btn-sm btn-outline-custom w-50">View Report</a>
+                    <a href="{% url 'reports:income' %}?export=csv" class="btn btn-sm btn-primary-custom w-50">
+                        <i class="bi bi-filetype-csv me-1"></i> Export CSV
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overdue Report -->
+    <div class="col-md-4">
+        <div class="card-custom h-100 d-flex flex-column">
+            <div class="card-body p-4 d-flex flex-column flex-grow-1">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="stat-icon-wrapper stat-icon-red">
+                        <i class="bi bi-exclamation-triangle"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold mb-0 text-dark">Overdue Rent Balances</h5>
+                        <div class="text-muted small">Delinquency Monitoring</div>
+                    </div>
+                </div>
+                <p class="text-secondary small flex-grow-1">
+                    Audited list of overdue invoices with tenant contact details, aging due dates, and outstanding balances.
+                </p>
+                <div class="d-flex gap-2 pt-3 border-top mt-auto">
+                    <a href="{% url 'reports:overdue' %}" class="btn btn-sm btn-outline-custom w-50">View Report</a>
+                    <a href="{% url 'reports:overdue' %}?export=csv" class="btn btn-sm btn-primary-custom w-50">
+                        <i class="bi bi-filetype-csv me-1"></i> Export CSV
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

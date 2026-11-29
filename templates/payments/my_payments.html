@@ -1,0 +1,98 @@
+{% extends 'base_tenant.html' %}
+{% load static humanize %}
+
+{% block title %}My Rent Payments — Rental Management System{% endblock %}
+
+{% block content %}
+<!-- Top Header & Summary -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold text-dark mb-1">My Rent Payment History</h3>
+        <p class="text-muted mb-0">Track all rental invoices, due dates, settlement receipts, and records.</p>
+    </div>
+</div>
+
+<!-- Financial Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6">
+        <div class="stat-card border-start border-4 border-success">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-title">Total Settled Rent</div>
+                    <div class="h4 fw-bold text-success mb-0">?{{ total_paid|floatformat:2|intcomma }}</div>
+                    <div class="small text-muted">Paid to date</div>
+                </div>
+                <i class="bi bi-check-circle-fill text-success fs-2"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6">
+        <div class="stat-card border-start border-4 {% if total_due > 0 %}border-danger{% else %}border-secondary{% endif %}">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-title">Outstanding / Due Balance</div>
+                    <div class="h4 fw-bold {% if total_due > 0 %}text-danger{% else %}text-muted{% endif %} mb-0">?{{ total_due|floatformat:2|intcomma }}</div>
+                    <div class="small text-muted">Pending settlement</div>
+                </div>
+                <i class="bi bi-wallet2 text-secondary fs-2"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Payments Table -->
+<div class="table-custom-wrapper">
+    {% if payments %}
+    <div class="table-responsive">
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>Invoice Code</th>
+                    <th>Property</th>
+                    <th>Billing Month</th>
+                    <th>Amount Due</th>
+                    <th>Due Date</th>
+                    <th>Payment Date</th>
+                    <th>Status</th>
+                    <th class="text-end pe-3">Receipt</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for pay in payments %}
+                <tr>
+                    <td class="fw-bold text-primary">#{{ pay.payment_code }}</td>
+                    <td>
+                        <span class="fw-semibold text-dark">{{ pay.property.title }}</span>
+                    </td>
+                    <td class="fw-semibold">{{ pay.billing_month }}</td>
+                    <td class="fw-bold text-dark">?{{ pay.amount|floatformat:2|intcomma }}</td>
+                    <td>{{ pay.due_date|date:"M d, Y" }}</td>
+                    <td class="small text-muted">{{ pay.payment_date|date:"M d, Y"|default:'&mdash;' }}</td>
+                    <td>
+                        <span class="badge-status badge-{{ pay.status|lower }}">{{ pay.get_status_display }}</span>
+                    </td>
+                    <td class="text-end pe-3">
+                        <a href="{% url 'payments:detail' pay.pk %}" class="btn btn-sm btn-outline-custom py-1 px-3">
+                            <i class="bi bi-receipt me-1"></i> View Voucher
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="p-3 border-top bg-light d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 small text-muted">
+        <div>Showing {{ payments|length }} of {{ total_count }} payment records</div>
+        {% include 'components/pagination.html' %}
+    </div>
+
+    {% else %}
+    <div class="empty-state py-5 text-center">
+        <img src="{% static 'images/empty-state.png' %}" alt="No payments" class="empty-state-img">
+        <h4 class="empty-state-title">No rent invoices issued yet</h4>
+        <p class="empty-state-desc">Monthly invoices issued for your lease will appear here.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

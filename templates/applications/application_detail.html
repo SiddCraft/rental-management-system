@@ -1,0 +1,130 @@
+{% extends 'base_admin.html' %}
+{% load static humanize %}
+
+{% block title %}Application #{{ application.id }} Review — Rental Management System{% endblock %}
+{% block page_title %}Application Review{% endblock %}
+{% block page_breadcrumb %}Applications / #{{ application.id }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Left Column: Application Details & Tenant Statement -->
+    <div class="col-lg-8">
+        <div class="card-custom mb-4">
+            <div class="card-header-custom">
+                <div>
+                    <h5 class="fw-bold mb-0 text-dark">Application Overview #{{ application.id }}</h5>
+                    <div class="small text-muted">Submitted on {{ application.applied_at|date:"F d, Y at g:i A" }}</div>
+                </div>
+                <span class="badge-status badge-{{ application.status|lower }} fs-6 px-3 py-1">
+                    {{ application.get_status_display }}
+                </span>
+            </div>
+            <div class="card-body-custom">
+                <!-- Applicant Statement -->
+                <h6 class="fw-bold text-dark mb-2">Applicant Statement & Introduction</h6>
+                <div class="p-3 bg-light rounded-3 text-secondary mb-4 small lh-lg" style="white-space: pre-line;">
+                    {{ application.message|default:'No custom statement was provided by the applicant.' }}
+                </div>
+
+                <!-- Property Details Reference -->
+                <h6 class="fw-bold text-dark mb-2">Target Property Details</h6>
+                <div class="d-flex align-items-center gap-3 p-3 bg-light rounded-3 mb-4 border">
+                    <img src="{{ application.property.image_url }}" alt="{{ application.property.title }}" class="rounded-2" width="100" height="75" style="object-fit:cover;">
+                    <div class="flex-grow-1">
+                        <h6 class="fw-bold text-dark mb-1">
+                            <a href="{% url 'properties:detail' application.property.pk %}" class="text-decoration-none text-dark">
+                                {{ application.property.title }}
+                            </a>
+                        </h6>
+                        <div class="text-muted small mb-1">{{ application.property.address }}, {{ application.property.city }}</div>
+                        <div class="small text-muted">{{ application.property.bedrooms }} Beds &bull; {{ application.property.bathrooms }} Baths &bull; {{ application.property.area_sqft }} sqft</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="fw-bold text-primary fs-5">₹{{ application.property.monthly_rent|floatformat:2|intcomma }}<span class="small fw-normal text-muted">/mo</span></div>
+                        <div class="small text-muted">Deposit: ₹{{ application.property.security_deposit|floatformat:2|intcomma }}</div>
+                        <span class="badge-status badge-{{ application.property.status|lower }} mt-1">{{ application.property.get_status_display }}</span>
+                    </div>
+                </div>
+
+                <!-- Move-in Date Specs -->
+                <div class="row g-3 small">
+                    <div class="col-sm-6">
+                        <div class="p-3 border rounded-3">
+                            <span class="text-muted d-block mb-1">Requested Move-In Date:</span>
+                            <div class="fw-bold fs-6 text-dark">{{ application.requested_move_in_date|date:"F d, Y" }}</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="p-3 border rounded-3">
+                            <span class="text-muted d-block mb-1">Last Updated:</span>
+                            <div class="fw-bold fs-6 text-dark">{{ application.updated_at|date:"F d, Y" }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Status Decision & Action Card -->
+    <div class="col-lg-4">
+        <!-- Applicant Card -->
+        <div class="card-custom mb-4">
+            <div class="card-header-custom">
+                <h6 class="fw-bold mb-0">Applicant Information</h6>
+            </div>
+            <div class="card-body-custom text-center">
+                <img src="{{ application.tenant.avatar_url }}" alt="{{ application.tenant.username }}" class="rounded-circle shadow-sm mb-2" width="70" height="70" style="object-fit:cover;">
+                <h6 class="fw-bold mb-1 text-dark">{{ application.tenant.get_full_name|default:application.tenant.username }}</h6>
+                <div class="small text-muted mb-3">{{ application.tenant.email }}</div>
+
+                <div class="text-start small border-top pt-2">
+                    <div class="py-1"><strong>Phone:</strong> {{ application.tenant.phone|default:'Not provided' }}</div>
+                    <div class="py-1"><strong>Member Since:</strong> {{ application.tenant.date_joined|date:"M d, Y" }}</div>
+                </div>
+
+                <a href="{% url 'accounts:tenant_detail' application.tenant.pk %}" class="btn btn-sm btn-outline-custom w-100 mt-2">
+                    View Complete Tenant Profile
+                </a>
+            </div>
+        </div>
+
+        <!-- Decision Form Card -->
+        <div class="card-custom mb-4">
+            <div class="card-header-custom">
+                <h6 class="fw-bold mb-0 text-dark">Update Application Status</h6>
+            </div>
+            <div class="card-body-custom">
+                <form method="post">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label class="form-label small">Application Status</label>
+                        {{ form.status }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small">Administrative Notes</label>
+                        {{ form.admin_notes }}
+                        <div class="form-text small">Internal notes visible only to administrators.</div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary-custom w-100">
+                        <i class="bi bi-check2-circle me-1"></i> Update Status
+                    </button>
+                </form>
+
+                {% if application.status == 'APPROVED' %}
+                <div class="mt-4 pt-3 border-top">
+                    <div class="alert alert-success small mb-3">
+                        <i class="bi bi-check-circle-fill me-1"></i> This application is <strong>Approved</strong>. You can now generate an official lease agreement for this tenant.
+                    </div>
+                    <a href="{% url 'rentals:create' %}?property_id={{ application.property.pk }}&tenant_id={{ application.tenant.pk }}&application_id={{ application.pk }}" class="btn btn-success w-100">
+                        <i class="bi bi-file-earmark-plus me-1"></i> Convert to Lease Agreement
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

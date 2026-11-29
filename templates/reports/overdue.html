@@ -1,0 +1,71 @@
+{% extends 'base_admin.html' %}
+{% load static humanize %}
+
+{% block title %}Overdue Payments Report — Rental Management System{% endblock %}
+{% block page_title %}Overdue Rent Balances{% endblock %}
+{% block page_breadcrumb %}Reports / Overdue{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold mb-0 text-danger">Delinquent Rent Balances</h4>
+        <p class="text-muted small mb-0">Total Past-Due Collections: <strong class="text-danger fs-6">?{{ total_overdue|floatformat:2|intcomma }}</strong></p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'reports:overdue' %}?export=csv" class="btn btn-primary-custom d-flex align-items-center gap-2">
+            <i class="bi bi-filetype-csv"></i> Export to CSV
+        </a>
+        <a href="{% url 'reports:index' %}" class="btn btn-outline-custom">Back to Reports</a>
+    </div>
+</div>
+
+<div class="table-custom-wrapper">
+    {% if overdue_payments %}
+    <div class="table-responsive">
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>Invoice Code</th>
+                    <th>Tenant</th>
+                    <th>Contact Phone</th>
+                    <th>Property</th>
+                    <th>Billing Month</th>
+                    <th>Overdue Amount</th>
+                    <th>Due Date</th>
+                    <th class="text-end pe-3">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for pay in overdue_payments %}
+                <tr>
+                    <td class="fw-bold text-danger">{{ pay.payment_code }}</td>
+                    <td>
+                        <div class="fw-semibold text-dark">{{ pay.tenant.get_full_name }}</div>
+                        <div class="small text-muted">{{ pay.tenant.email }}</div>
+                    </td>
+                    <td>{{ pay.tenant.phone|default:'&mdash;' }}</td>
+                    <td>{{ pay.property.title }}</td>
+                    <td>{{ pay.billing_month }}</td>
+                    <td class="fw-bold text-danger">?{{ pay.amount|floatformat:2|intcomma }}</td>
+                    <td class="small fw-semibold text-danger">{{ pay.due_date|date:"M d, Y" }}</td>
+                    <td class="text-end pe-3">
+                        <a href="{% url 'payments:detail' pay.pk %}" class="btn btn-sm btn-outline-custom py-1 px-3">
+                            Open Voucher
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state py-5 text-center">
+        <div class="rounded-circle bg-success-subtle text-success d-inline-flex p-3 mb-3">
+            <i class="bi bi-shield-check fs-2"></i>
+        </div>
+        <h5 class="empty-state-title">Zero Overdue Rent!</h5>
+        <p class="empty-state-desc">All tenants are currently up-to-date with their monthly rent obligations.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

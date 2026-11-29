@@ -1,0 +1,142 @@
+{% extends 'base_tenant.html' %}
+{% load static humanize %}
+
+{% block title %}My Rental Agreement — Rental Management System{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold text-dark mb-1">My Rental Agreement</h3>
+    <p class="text-muted">Review your official tenancy terms, lease duration, and rent conditions.</p>
+</div>
+
+{% if active_agreement %}
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="card-custom mb-4 overflow-hidden">
+            <div class="position-relative">
+                <img src="{{ active_agreement.property.image_url }}" alt="{{ active_agreement.property.title }}" class="w-100" style="max-height: 320px; object-fit: cover;">
+                <div class="position-absolute top-0 end-0 m-3">
+                    <span class="badge-status badge-active fs-6 px-3 py-1 shadow-sm">Active Tenancy</span>
+                </div>
+            </div>
+
+            <div class="card-body p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                    <div>
+                        <h4 class="fw-bold text-dark mb-1">{{ active_agreement.property.title }}</h4>
+                        <div class="text-muted"><i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ active_agreement.property.address }}, {{ active_agreement.property.city }}</div>
+                    </div>
+                    <div class="text-lg-end">
+                        <div class="h4 fw-bold text-primary mb-0">?{{ active_agreement.monthly_rent|floatformat:2|intcomma }}<span class="fs-6 fw-normal text-muted"> / month</span></div>
+                        <div class="small text-muted">Agreement Ref: <strong class="text-dark">{{ active_agreement.agreement_code }}</strong></div>
+                    </div>
+                </div>
+
+                <hr class="my-4 text-muted opacity-25">
+
+                <div class="row g-3 small mb-4">
+                    <div class="col-sm-6">
+                        <div class="p-3 bg-light rounded-3">
+                            <span class="text-muted d-block mb-1">Tenancy Start Date:</span>
+                            <div class="fw-bold fs-6 text-dark">{{ active_agreement.start_date|date:"F d, Y" }}</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="p-3 bg-light rounded-3">
+                            <span class="text-muted d-block mb-1">Tenancy End Date:</span>
+                            <div class="fw-bold fs-6 text-dark">{{ active_agreement.end_date|date:"F d, Y" }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <h6 class="fw-bold text-dark mb-2">Lease Terms & Occupancy Guidelines</h6>
+                <div class="p-3 bg-light rounded-3 text-secondary small lh-lg" style="white-space: pre-line;">
+                    {{ active_agreement.terms_and_conditions|default:'Standard residential lease terms apply. Rent is due on the 1st of each calendar month. Contact management for any maintenance inquiries.' }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card-custom mb-4">
+            <div class="card-header-custom">
+                <h6 class="fw-bold mb-0">Financial Summary</h6>
+            </div>
+            <div class="card-body-custom small">
+                <div class="d-flex justify-content-between py-2 border-bottom">
+                    <span class="text-muted">Monthly Rent:</span>
+                    <strong class="text-dark">?{{ active_agreement.monthly_rent|floatformat:2|intcomma }}</strong>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom">
+                    <span class="text-muted">Security Deposit:</span>
+                    <strong class="text-dark">?{{ active_agreement.security_deposit|floatformat:2|intcomma }}</strong>
+                </div>
+                <div class="d-flex justify-content-between py-2">
+                    <span class="text-muted">Contract Status:</span>
+                    <span class="badge-status badge-active">Active</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-custom">
+            <div class="card-header-custom">
+                <h6 class="fw-bold mb-0">Quick Shortcuts</h6>
+            </div>
+            <div class="card-body-custom d-grid gap-2">
+                <a href="{% url 'payments:my_payments' %}" class="btn btn-primary-custom">
+                    <i class="bi bi-credit-card me-1"></i> View Rent Invoices & Receipts
+                </a>
+                <a href="{% url 'properties:detail' active_agreement.property.pk %}" class="btn btn-outline-custom">
+                    <i class="bi bi-buildings me-1"></i> View Property Specs
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card-custom">
+    <div class="card-body p-5 text-center">
+        <img src="{% static 'images/empty-state.png' %}" alt="No active lease" class="empty-state-img mb-3" style="max-width: 120px;">
+        <h4 class="fw-bold text-dark mb-1">No Active Rental Agreement</h4>
+        <p class="text-muted small mx-auto mb-4" style="max-width: 420px;">
+            You do not currently have an active lease contract. Once an application is approved and executed by property management, your lease details will appear here.
+        </p>
+        <a href="{% url 'properties:browse' %}" class="btn btn-primary-custom">Browse Available Rentals</a>
+    </div>
+</div>
+{% endif %}
+
+{% if past_agreements %}
+<div class="card-custom mt-4">
+    <div class="card-header-custom">
+        <h6 class="fw-bold mb-0 text-dark">Past Tenancy Records</h6>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-3">Agreement Code</th>
+                        <th>Property</th>
+                        <th>Duration</th>
+                        <th>Monthly Rent</th>
+                        <th class="text-end pe-3">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for past in past_agreements %}
+                    <tr>
+                        <td class="ps-3 fw-bold text-muted">{{ past.agreement_code }}</td>
+                        <td>{{ past.property.title }}</td>
+                        <td>{{ past.start_date|date:"M Y" }} &mdash; {{ past.end_date|date:"M Y" }}</td>
+                        <td>?{{ past.monthly_rent }}</td>
+                        <td class="text-end pe-3"><span class="badge-status badge-{{ past.status|lower }}">{{ past.get_status_display }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

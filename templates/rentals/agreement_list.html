@@ -1,0 +1,148 @@
+{% extends 'base_admin.html' %}
+{% load static humanize %}
+
+{% block title %}Rental Agreements — Rental Management System{% endblock %}
+{% block page_title %}Rental Agreements{% endblock %}
+{% block page_breadcrumb %}Rentals / Active & Past Leases{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold mb-0 text-dark">Lease Agreement Contracts</h4>
+        <p class="text-muted small mb-0">Monitor active tenancy agreements, expiration dates, and contract terms.</p>
+    </div>
+    <a href="{% url 'rentals:create' %}" class="btn btn-primary-custom d-flex align-items-center gap-2">
+        <i class="bi bi-file-earmark-plus"></i> Create Rental Agreement
+    </a>
+</div>
+
+<!-- Search & Filtering Toolbar -->
+<div class="card-custom mb-4">
+    <div class="card-body p-3">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                    <input type="text" name="q" value="{{ query }}" class="form-control border-start-0" placeholder="Search code, tenant, or property...">
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Agreement Statuses</option>
+                    {% for key, val in statuses %}
+                    <option value="{{ key }}" {% if status_filter == key %}selected{% endif %}>{{ val }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <select name="property_id" class="form-select form-select-sm">
+                    <option value="">All Properties</option>
+                    {% for prop in properties %}
+                    <option value="{{ prop.id }}" {% if property_id == prop.id|stringformat:"i" %}selected{% endif %}>{{ prop.title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-1 d-flex gap-1">
+                <button type="submit" class="btn btn-sm btn-primary-custom w-100">Filter</button>
+                {% if query or status_filter or property_id %}
+                <a href="{% url 'rentals:list' %}" class="btn btn-sm btn-outline-custom"><i class="bi bi-x"></i></a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Agreements Table -->
+<div class="table-custom-wrapper">
+    {% if agreements %}
+    <div class="table-responsive">
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>Agreement Code</th>
+                    <th>Tenant</th>
+                    <th>Property</th>
+                    <th>Term Window</th>
+                    <th>Monthly Rent</th>
+                    <th>Deposit</th>
+                    <th>Status</th>
+                    <th class="text-end pe-3">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for agr in agreements %}
+                <tr>
+                    <td class="fw-bold text-primary">
+                        <a href="{% url 'rentals:detail' agr.pk %}" class="text-decoration-none">
+                            {{ agr.agreement_code }}
+                        </a>
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <img src="{{ agr.tenant.avatar_url }}" alt="{{ agr.tenant.username }}" class="rounded-circle" width="32" height="32" style="object-fit:cover;">
+                            <div>
+                                <a href="{% url 'accounts:tenant_detail' agr.tenant.pk %}" class="text-dark fw-semibold text-decoration-none">
+                                    {{ agr.tenant.get_full_name|default:agr.tenant.username }}
+                                </a>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <a href="{% url 'properties:detail' agr.property.pk %}" class="text-dark fw-semibold text-decoration-none">
+                            {{ agr.property.title }}
+                        </a>
+                        <div class="text-muted extra-small" style="font-size:0.75rem;">{{ agr.property.city }}</div>
+                    </td>
+                    <td class="small">
+                        <div>{{ agr.start_date|date:"M d, Y" }} &mdash;</div>
+                        <div class="fw-semibold text-dark">{{ agr.end_date|date:"M d, Y" }}</div>
+                    </td>
+                    <td class="fw-bold text-dark">?{{ agr.monthly_rent|floatformat:2|intcomma }}/mo</td>
+                    <td class="small text-muted">?{{ agr.security_deposit|floatformat:2|intcomma }}</td>
+                    <td><span class="badge-status badge-{{ agr.status|lower }}">{{ agr.get_status_display }}</span></td>
+                    <td class="text-end pe-3">
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-outline-custom py-1 px-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-three-dots-vertical"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 small">
+                                <li><a class="dropdown-item" href="{% url 'rentals:detail' agr.pk %}"><i class="bi bi-eye me-2"></i>View Contract</a></li>
+                                <li><a class="dropdown-item text-primary" href="{% url 'payments:create' %}?agreement_id={{ agr.pk }}"><i class="bi bi-cash-stack me-2"></i>Invoice Rent</a></li>
+                                {% if agr.status == 'ACTIVE' %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <form method="post" action="{% url 'rentals:terminate' agr.pk %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="dropdown-item text-danger" onclick="return confirm('Are you sure you want to terminate this lease agreement? The property will automatically be made Available again.');">
+                                            <i class="bi bi-x-octagon me-2"></i>Terminate Agreement
+                                        </button>
+                                    </form>
+                                </li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="p-3 border-top bg-light d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 small text-muted">
+        <div>Showing {{ agreements|length }} of {{ total_count }} rental agreements</div>
+        {% include 'components/pagination.html' %}
+    </div>
+
+    {% else %}
+    <div class="empty-state">
+        <img src="{% static 'images/empty-state.png' %}" alt="No agreements" class="empty-state-img">
+        <h5 class="empty-state-title">No rental agreements found</h5>
+        <p class="empty-state-desc">Draft and execute your first tenancy contract to start collecting rent.</p>
+        <a href="{% url 'rentals:create' %}" class="btn btn-sm btn-primary-custom">Create Agreement</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends 'base_admin.html' %}
+
+{% block title %}Delete Property — Rental Management System{% endblock %}
+{% block page_title %}Confirm Deletion{% endblock %}
+{% block page_breadcrumb %}Properties / Delete{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card-custom border-danger">
+            <div class="card-header-custom bg-danger-subtle">
+                <h5 class="fw-bold mb-0 text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>Permanently Delete Property</h5>
+            </div>
+            <div class="card-body-custom text-center py-4">
+                <img src="{{ property.image_url }}" alt="{{ property.title }}" class="rounded-3 shadow-sm mb-3" style="max-height: 140px; object-fit: cover;">
+                <h5 class="fw-bold text-dark">{{ property.title }}</h5>
+                <p class="text-muted small">{{ property.address }}, {{ property.city }}</p>
+
+                <div class="alert alert-warning text-start small mb-4">
+                    <strong>Warning:</strong> Deleting this property will permanently remove its listings from the database. If there are active rental agreements associated with it, deletion will be blocked by database integrity rules.
+                </div>
+
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-flex justify-content-center gap-2">
+                        <a href="{% url 'properties:detail' property.pk %}" class="btn btn-outline-custom px-4">Cancel</a>
+                        <button type="submit" class="btn btn-danger px-4">
+                            <i class="bi bi-trash me-1"></i> Yes, Delete Property
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
