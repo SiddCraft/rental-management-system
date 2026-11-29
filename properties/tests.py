@@ -69,7 +69,7 @@ class PropertyTests(TestCase):
         response = self.client.get(reverse('properties:detail', kwargs={'pk': self.property1.pk}))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Maple Grove Apartment')
-        self.assertContains(response, '$2,500.00')
+        self.assertContains(response, '₹2,500')
 
     def test_admin_create_property(self):
         self.client.login(username='admin_prop', password='Password123!')
