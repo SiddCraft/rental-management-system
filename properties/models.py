@@ -1,3 +1,7 @@
+from pathlib import Path
+
+from django.conf import settings
+from django.contrib.staticfiles import finders
 from django.db import models
 from django.urls import reverse
 from django.templatetags.static import static
@@ -64,6 +68,16 @@ class Property(models.Model):
     @property
     def image_url(self):
         if self.image:
+            image_name = getattr(self.image, 'name', '') or ''
+            if not settings.DEBUG and image_name:
+                filename = Path(image_name).name
+                static_rel_path = f'images/properties/{filename}'
+                static_root = getattr(settings, 'STATIC_ROOT', None)
+                in_static_root = bool(
+                    static_root and (Path(static_root) / static_rel_path).is_file()
+                )
+                if in_static_root or finders.find(static_rel_path):
+                    return static(static_rel_path)
             try:
                 return self.image.url
             except Exception:

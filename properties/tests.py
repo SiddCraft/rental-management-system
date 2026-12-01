@@ -1,4 +1,10 @@
-from django.test import TestCase, Client
+import json
+from pathlib import Path
+import tempfile
+
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.test import TestCase, Client, override_settings
 from django.urls import reverse
 from .models import Property
 from accounts.models import User
@@ -117,3 +123,94 @@ class PropertyTests(TestCase):
         response = self.client.post(reverse('properties:delete', kwargs={'pk': prop_to_delete.pk}))
         self.assertEqual(response.status_code, 302)
         self.assertFalse(Property.objects.filter(pk=prop_to_delete.pk).exists())
+
+    @override_settings(DEBUG=False)
+    def test_image_url_uses_static_for_demo_images_when_debug_false(self):
+        self.property1.image = 'properties/villa1.jpg'
+        self.assertEqual(self.property1.image_url, '/static/images/properties/villa1.jpg')
+
+    @override_settings(DEBUG=True)
+    def test_image_url_preserves_media_url_when_debug_true(self):
+        self.property1.image = 'properties/custom_uploaded_photo.jpg'
+        self.assertEqual(self.property1.image_url, '/media/properties/custom_uploaded_photo.jpg')
+
+    def _sample_export_record(self, **overrides):
+        record = {
+            'title': 'Sample Import Property',
+            'description': 'Clean apartment.',
+            'property_type': 'APARTMENT',
+            'address': '10 MG Road, Bengaluru',
+            'city': 'Bengaluru',
+            'state': 'Karnataka',
+            'postal_code': '560001',
+            'monthly_rent': '25000.00',
+            'security_deposit': '50000.00',
+            'bedrooms': 2,
+            'bathrooms': 2,
+            'area_sqft': 1100,
+            'image': 'properties/apartment1.jpg',
+            'status': 'AVAILABLE',
+        }
+        record.update(overrides)
+        return record
+
+    def test_import_properties_blocks_intra_json_duplicates(self):
+        initial_count = Property.objects.count()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            # Duplicate on title + city (case-insensitive)
+            dup_city_file = Path(tmpdir) / 'dup_city.json'
+            dup_city_file.write_text(
+                json.dumps({
+                    'properties': [
+                        self._sample_export_record(),
+                        self._sample_export_record(
+                            title=' sample import property ',
+                            address='99 Different Address',
+                            city='bengaluru',
+                        ),
+                    ]
+                }),
+                encoding='utf-8',
+            )
+            with self.assertRaisesMessage(CommandError, 'title/city'):
+                call_command('import_properties', file=str(dup_city_file))
+            self.assertEqual(Property.objects.count(), initial_count)
+
+            # Duplicate on title + address (case-insensitive)
+            dup_addr_file = Path(tmpdir) / 'dup_addr.json'
+            dup_addr_file.write_text(
+                json.dumps({
+                    'properties': [
+                        self._sample_export_record(),
+                        self._sample_export_record(
+                            title='SAMPLE IMPORT PROPERTY',
+                            city='Mysuru',
+                            address='10 mg road, bengaluru',
+                        ),
+                    ]
+                }),
+                encoding='utf-8',
+            )
+            with self.assertRaisesMessage(CommandError, 'title/address'):
+                call_command('import_properties', file=str(dup_addr_file))
+            self.assertEqual(Property.objects.count(), initial_count)
+
+    def test_import_properties_blocks_missing_image_before_writes(self):
+        initial_count = Property.objects.count()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            missing_img_file = Path(tmpdir) / 'missing_img.json'
+            missing_img_file.write_text(
+                json.dumps({
+                    'properties': [
+                        self._sample_export_record(title='Valid First Record'),
+                        self._sample_export_record(
+                            title='Broken Image Record',
+                            image='properties/non_existent_file.jpg',
+                        ),
+                    ]
+                }),
+                encoding='utf-8',
+            )
+            with self.assertRaisesMessage(CommandError, 'Missing referenced property image file(s)'):
+                call_command('import_properties', file=str(missing_img_file))
+            self.assertEqual(Property.objects.count(), initial_count)
